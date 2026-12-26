@@ -142,7 +142,14 @@ Also run on the live deployment the same day:
 
 - `scripts/contract-test`: 26 checks passed, covering signup, login, replay, predictions, chat abuse and rate limit, Ask and the fan 403. The admin simulate check was not run (no admin password given to the script).
 - After a single visit, the scoreboard and full scorecard loaded with no network in headless Chrome.
-- Not tested live: admin sign-in, the signed-in screens, push alerts, voice input, a real LLM.
+- Not tested live: admin sign-in, the signed-in screens, push alerts, voice input.
+
+With Gemini (`gemini-3.5-flash-lite`) switched on, same day:
+
+- Ask answered two questions that keyword matching would refuse, and still refused "Who will win?".
+- In 90 s, 14 of 36 commentary lines came from the model and the rest from templates (the per-minute budget).
+- Moderation refused an insult the blocklist misses (422). Two earlier attempts let it through, at least one because Gemini returned 503; the server now retries once.
+- 50 clients, three 60 s runs: no ball missed or duplicated; p99 1069 ms (first run after a deploy), 193 ms and 644 ms.
 
 ## Mascot artwork
 

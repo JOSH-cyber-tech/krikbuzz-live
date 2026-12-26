@@ -31,7 +31,7 @@ Choices made where the spec was silent or had to be interpreted.
 ## Chat, commentary, Ask
 - A rejected (429) message does not count against the window.
 - The blocklist matches whole words (with common suffixes, stretched letters, spacing and leet tricks), so words like "class" or "Scunthorpe" pass. It will miss some abuse; that is what the model check is for.
-- The model is called at most with a 2 s (commentary), 3 s (moderation), 3 s (intent) or 5 s (summary) deadline, and pauses 60 s after a quota error.
+- The model is called at most with a 2 s (commentary), 3 s (moderation), 3 s (intent) or 5 s (summary) deadline, retries a server error once inside that deadline, and pauses 60 s after a quota error.
 - Commentary queue is 20 deep; overflow goes to templates. No model call when no fan is connected.
 - Commentary makes at most `LLM_COMMENTARY_PER_MINUTE` model calls (default 8): wickets and boundaries may use all of them, other balls half. The demo bowls 24 balls a minute, which would otherwise use up a free quota and leave none for moderation and Ask.
 - A model line is dropped for a template if it mentions a number, six, four, boundary, wicket or player that the ball does not show. It cannot catch every invention.
