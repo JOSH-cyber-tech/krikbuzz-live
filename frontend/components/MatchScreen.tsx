@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useMatchSocket } from "@/hooks/useMatchSocket";
 import { setSession, useSession } from "@/lib/auth";
+import { Ask, type Exchange } from "./Ask";
 import { Chat } from "./Chat";
 import { Leaderboard } from "./Leaderboard";
 import { LiveFeed } from "./LiveFeed";
@@ -17,6 +18,7 @@ const TABS = [
   { id: "predict", label: "Predict" },
   { id: "board", label: "Leaderboard" },
   { id: "chat", label: "Chat" },
+  { id: "ask", label: "Ask" },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
@@ -24,6 +26,7 @@ export function MatchScreen({ matchId }: { matchId: string }) {
   const match = useMatchSocket(matchId);
   const session = useSession();
   const [tab, setTab] = useState<TabId>("live");
+  const [answers, setAnswers] = useState<Exchange[]>([]);
 
   return (
     <div className="mx-auto w-full max-w-2xl px-2 pb-8">
@@ -58,6 +61,9 @@ export function MatchScreen({ matchId }: { matchId: string }) {
                 <Predict matchId={matchId} open={match.scoreboard.openOver} result={match.overResult} />
               )}
               {tab === "chat" && <Chat matchId={matchId} messages={match.chat} addChat={match.addChat} />}
+              {tab === "ask" && (
+                <Ask matchId={matchId} history={answers} onAnswer={(e) => setAnswers((a) => [...a, e].slice(-30))} />
+              )}
               {tab === "board" && (
                 <Leaderboard
                   matchId={matchId}
