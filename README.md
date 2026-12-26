@@ -125,6 +125,16 @@ The backend holds sockets and runs the simulator, so it needs a host that never 
 
 These steps have not been run: no hosting accounts were available.
 
+## Deploy on Render's free tier instead
+
+`render.yaml` creates the backend, Postgres and Redis. In Render choose **New > Blueprint**, pick this repository, and fill in the values it asks for: `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `CORS_ORIGINS` (the Vercel address) and, optionally, the LLM and VAPID settings. Then deploy `frontend/` to Vercel as in step 3 above.
+
+Limits, measured in Docker capped at 0.1 CPU and 512 MB (Render itself has not been tried):
+
+- Startup takes about 2.5 minutes.
+- With 50 clients, no ball was missed or duplicated, but p99 latency was 1.6 s at best, so the 1-second target is not met.
+- The service sleeps after 15 minutes without traffic. The free database expires after 30 days.
+
 ## Mascot artwork
 
 See [assets/mascot/README.md](assets/mascot/README.md). Until the files exist the app shows labelled placeholders.

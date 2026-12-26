@@ -52,6 +52,9 @@ Choices made where the spec was silent or had to be interpreted.
 - WebSocket accepts any origin: it is public, read-only and uses no cookies.
 - Tests use a local Postgres and Redis instead of Testcontainers (disk space), started by `scripts/dev-services.sh`.
 
+## Deployment
+- The image records an AOT cache at build time (Java 25 runtime, code still targets 21) and uses the serial GC and the quick compiler only. On 0.1 CPU this cut startup from over 8 minutes to about 2.5. It trades peak throughput for startup; 500-socket results above predate it.
+
 ## Extras
 - Added `GET /api/matches/:id/scorecard`: both innings of the current game, rebuilt from stored balls by the same rules as the live score.
 - Push alerts send no payload, so no message encryption is needed; the service worker reads the wicket from the public API. Only known push-service hosts are accepted as endpoints.
