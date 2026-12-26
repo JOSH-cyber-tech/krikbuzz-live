@@ -129,11 +129,14 @@ These steps have not been run: no hosting accounts were available.
 
 `render.yaml` creates the backend, Postgres and Redis. In Render choose **New > Blueprint**, pick this repository, and fill in the values it asks for: `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `CORS_ORIGINS` (the Vercel address) and, optionally, the LLM and VAPID settings. Then deploy `frontend/` to Vercel as in step 3 above.
 
-Limits, measured in Docker capped at 0.1 CPU and 512 MB (Render itself has not been tried):
+**Live:** site https://krikbuzz-live-gamma-one.vercel.app, API https://krikbuzz-backend-omrb.onrender.com
 
-- Startup takes about 2.5 minutes.
-- With 50 clients, no ball was missed or duplicated, but p99 latency was 1.6 s at best, so the 1-second target is not met.
-- The service sleeps after 15 minutes without traffic. The free database expires after 30 days.
+Measured on the live API on 2026-12-26 with 50 clients, 60 s a run, from one machine:
+
+- No ball was missed or duplicated.
+- p99 latency was 153 to 390 ms in four runs. The first run, minutes after a deploy, was 1140 ms.
+- Replaying the whole history (274 balls) to 50 clients at once took up to 6.4 s.
+- The free service sleeps after 15 minutes without traffic. The free database expires after 30 days.
 
 ## Mascot artwork
 
