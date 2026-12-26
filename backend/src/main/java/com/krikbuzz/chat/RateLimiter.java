@@ -25,6 +25,12 @@ public class RateLimiter {
         this.redis = redis;
     }
 
+    /** Whether the window is already full, without using a slot. */
+    public boolean exhausted(String key, int limit, long windowMillis) {
+        Long n = redis.opsForZSet().count("krik:rate:" + key, System.currentTimeMillis() - windowMillis, Double.MAX_VALUE);
+        return n != null && n >= limit;
+    }
+
     public boolean allow(String key, int limit, long windowMillis) {
         return Long.valueOf(1).equals(redis.execute(SCRIPT, List.of("krik:rate:" + key),
                 String.valueOf(windowMillis), String.valueOf(limit), UUID.randomUUID().toString()));

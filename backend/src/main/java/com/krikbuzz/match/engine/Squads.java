@@ -19,6 +19,10 @@ public final class Squads {
         return squad;
     }
 
+    public static List<String> everyone() {
+        return TEAMS.values().stream().flatMap(List::stream).toList();
+    }
+
     public static List<String> bowlers(String team) {
         return of(team).subList(5, 11);
     }

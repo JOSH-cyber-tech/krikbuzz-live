@@ -1,5 +1,6 @@
 package com.krikbuzz.auth;
 
+import com.krikbuzz.chat.RateLimiter;
 import com.krikbuzz.common.ApiException;
 import com.krikbuzz.common.AppProps;
 import org.springframework.boot.ApplicationArguments;
@@ -30,13 +31,15 @@ public class AuthService implements ApplicationRunner {
 
     private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
 
+    private final RateLimiter limiter;
     private final JdbcClient db;
     private final PasswordEncoder passwords;
     private final JwtEncoder jwt;
     private final AppProps props;
     private final String dummyHash;
 
-    AuthService(JdbcClient db, PasswordEncoder passwords, JwtEncoder jwt, AppProps props) {
+    AuthService(JdbcClient db, PasswordEncoder passwords, JwtEncoder jwt, AppProps props, RateLimiter limiter) {
+        this.limiter = limiter;
         this.db = db;
         this.passwords = passwords;
         this.jwt = jwt;
@@ -64,6 +67,11 @@ public class AuthService implements ApplicationRunner {
 
     public Session login(String email, String password) {
         if (email == null || password == null) throw ApiException.badRequest("Email and password are required");
+        // Only failures count, so ten wrong guesses lock that address for five minutes.
+        String attempts = "login:" + normalise(email);
+        if (limiter.exhausted(attempts, 10, 300_000)) {
+            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "Too many attempts. Try again in a few minutes.");
+        }
         record Row(User user, String hash) {}
         Optional<Row> row = db.sql("select id, email, name, role, password_hash from users where email = ?")
                 .param(normalise(email))
@@ -71,7 +79,10 @@ public class AuthService implements ApplicationRunner {
                         rs.getString("role")), rs.getString("password_hash")))
                 .optional();
         boolean ok = password.length() <= 72 && passwords.matches(password, row.map(Row::hash).orElse(dummyHash));
-        if (row.isEmpty() || !ok) throw new ApiException(HttpStatus.UNAUTHORIZED, "Wrong email or password");
+        if (row.isEmpty() || !ok) {
+            limiter.allow(attempts, 10, 300_000);
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "Wrong email or password");
+        }
         return session(row.get().user());
     }
 

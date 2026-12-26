@@ -11,8 +11,9 @@ export function WicketAlerts({ matchId }: { matchId: string }) {
   const setup = useResource(async () => {
     if (!("serviceWorker" in navigator) || !("PushManager" in window)) return null;
     const { publicKey } = await api<{ publicKey: string }>("/api/push/key");
-    const registration = await navigator.serviceWorker.getRegistration();
-    if (!publicKey || !registration) return null;
+    // Waits for the worker: on a first visit it is still being registered when this runs.
+    const registration = await navigator.serviceWorker.ready;
+    if (!publicKey) return null;
     return { publicKey, registration, subscribed: !!(await registration.pushManager.getSubscription()) };
   }, "push");
   const [error, setError] = useState<string | null>(null);

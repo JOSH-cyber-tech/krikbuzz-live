@@ -226,5 +226,8 @@ public final class MatchState {
     public boolean freeHit() { return freeHit; }
     public Batter batterStats(String name) { return name == null ? null : batters.get(name); }
     public Bowler bowlerStats(String name) { return name == null ? null : bowlers.get(name); }
+    /** In order of arrival at the crease, and of first over bowled. */
+    public List<Batter> batters() { return List.copyOf(batters.values()); }
+    public List<Bowler> bowlers() { return List.copyOf(bowlers.values()); }
     public List<Scored> lastBalls() { return List.copyOf(lastBalls); }
 }

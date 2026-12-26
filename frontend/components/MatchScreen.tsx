@@ -10,6 +10,7 @@ import { Leaderboard } from "./Leaderboard";
 import { LiveFeed } from "./LiveFeed";
 import { Mascot } from "./Mascot";
 import { Predict } from "./Predict";
+import { Scorecard } from "./Scorecard";
 import { Scoreboard } from "./Scoreboard";
 import { ErrorState, Loading } from "./State";
 import { Tabs } from "./Tabs";
@@ -71,7 +72,15 @@ export function MatchScreen({ matchId }: { matchId: string }) {
               </div>
             </div>
             <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} tabIndex={0} className="pt-3 lg:col-start-2">
-              {tab === "live" && <LiveFeed balls={match.balls} summary={match.summary} />}
+              {tab === "live" && (
+                <>
+                  <Scorecard
+                    matchId={matchId}
+                    refreshKey={`${match.scoreboard.gameNo}-${match.scoreboard.innings}-${match.scoreboard.score.overs.split(".")[0]}-${match.scoreboard.score.wickets}`}
+                  />
+                  <LiveFeed balls={match.balls} summary={match.summary} />
+                </>
+              )}
               {tab === "predict" && (
                 <Predict matchId={matchId} open={match.scoreboard.openOver} result={match.overResult} />
               )}

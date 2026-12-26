@@ -1,5 +1,6 @@
 package com.krikbuzz.commentary;
 
+import com.krikbuzz.common.AppProps;
 import com.krikbuzz.llm.LlmClient;
 import com.krikbuzz.match.BallBowled;
 import com.krikbuzz.match.engine.Ball;
@@ -37,6 +38,7 @@ public class CommentaryService {
             in the JSON you are given. Use only what is in it. Do not mention scores, totals, overs or anything else
             about the match. Plain text, no quotes.""";
 
+    private final ModelBudget budget;
     private final LlmClient llm;
     private final Hub hub;
     private final EventBus bus;
@@ -47,7 +49,8 @@ public class CommentaryService {
             new ThreadPoolExecutor.DiscardOldestPolicy());
     private final ExecutorService model;
 
-    CommentaryService(LlmClient llm, Hub hub, EventBus bus, JdbcClient db, JsonMapper json) {
+    CommentaryService(LlmClient llm, Hub hub, EventBus bus, JdbcClient db, JsonMapper json, AppProps props) {
+        this.budget = new ModelBudget(props.llm().commentaryPerMinute());
         this.llm = llm;
         this.hub = hub;
         this.bus = bus;
@@ -97,10 +100,12 @@ public class CommentaryService {
 
         private Line write() {
             // No model call for an empty stadium or a line that would arrive too late.
-            if (useModel && System.currentTimeMillis() - queuedAt < STALE_MS && hub.fansConnected(matchId)) {
+            boolean bigMoment = ball.wicketType() != null || ball.batRuns() >= 4;
+            if (useModel && System.currentTimeMillis() - queuedAt < STALE_MS && hub.fansConnected(matchId)
+                    && budget.take(bigMoment)) {
                 var reply = llm.complete(SYSTEM, json.writeValueAsString(facts()), null, TIMEOUT)
                         .map(t -> t.lines().findFirst().orElse("").strip())
-                        .filter(t -> !t.isEmpty() && t.length() <= 200);
+                        .filter(t -> !t.isEmpty() && t.length() <= 200 && Grounding.holds(t, ball));
                 if (reply.isPresent()) return new Line(reply.get(), "llm");
             }
             return new Line(Templates.line(ball), "template");

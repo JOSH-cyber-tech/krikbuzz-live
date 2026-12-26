@@ -33,6 +33,8 @@ Choices made where the spec was silent or had to be interpreted.
 - The blocklist matches whole words (with common suffixes, stretched letters, spacing and leet tricks), so words like "class" or "Scunthorpe" pass. It will miss some abuse; that is what the model check is for.
 - The model is called at most with a 2 s (commentary), 1.5 s (moderation), 3 s (intent) or 5 s (summary) deadline, and pauses 60 s after a quota error.
 - Commentary queue is 20 deep; overflow goes to templates. No model call when no fan is connected.
+- Commentary makes at most `LLM_COMMENTARY_PER_MINUTE` model calls (default 8): wickets and boundaries may use all of them, other balls half. The demo bowls 24 balls a minute, which would otherwise use up a free quota and leave none for moderation and Ask.
+- A model line is dropped for a template if it mentions a number, six, four, boundary, wicket or player that the ball does not show. It cannot catch every invention.
 - Questions about the future or other matches are refused before any model call.
 - Keyword matching is deliberately strict: an unknown player is refused, not answered with something else.
 - "Top scorer" and "best bowler" cover both innings of the current game; run rate, partnership, extras and last over cover the current innings.
@@ -46,10 +48,11 @@ Choices made where the spec was silent or had to be interpreted.
 - Passwords: 6 to 72 characters. Tokens last 72 h and are kept in `localStorage` (simple, but readable by any script on the page).
 - All successful POSTs return 200.
 - An account already using `ADMIN_EMAIL` is promoted to admin and takes `ADMIN_PASSWORD`.
-- No rate limit on sign-in, sign-up or Ask.
+- Ten wrong passwords for an address lock it for five minutes (429). Someone could use this to lock another fan out for that long. Ask allows 20 questions a minute per user. Sign-up has no limit.
 - WebSocket accepts any origin: it is public, read-only and uses no cookies.
 - Tests use a local Postgres and Redis instead of Testcontainers (disk space), started by `scripts/dev-services.sh`.
 
 ## Extras
+- Added `GET /api/matches/:id/scorecard`: both innings of the current game, rebuilt from stored balls by the same rules as the live score.
 - Push alerts send no payload, so no message encryption is needed; the service worker reads the wicket from the public API. Only known push-service hosts are accepted as endpoints.
 - The offline cache is network-first and only covers the app shell and scorecard reads.

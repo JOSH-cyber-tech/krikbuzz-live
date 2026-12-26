@@ -40,6 +40,9 @@ public class BallRepo {
                   left join commentary c on c.match_id = b.match_id and c.seq = b.seq
                   where b.match_id = :match and b.seq <= :since + :limit and b.game_no >= coalesce(
                     (select game_no from balls where match_id = :match and seq > :since order by seq limit 1), 2147483647)
+                    -- and no later game than the page reaches, so a long history is not rescanned for every page
+                    and b.game_no <= coalesce((select game_no from balls where match_id = :match
+                      and seq <= :since + :limit order by seq desc limit 1), 2147483647)
                   window w as (partition by b.game_no, b.innings order by b.seq)
                 ) t where seq > :since order by seq limit :limit""")
                 .param("match", matchId).param("since", since).param("limit", limit)

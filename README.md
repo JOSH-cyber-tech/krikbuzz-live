@@ -50,6 +50,8 @@ mvn -f backend/pom.xml verify
 npm --prefix frontend test
 ```
 
+GitHub Actions (`.github/workflows/ci.yml`) runs the backend and frontend checks on every push.
+
 Against a running server:
 
 ```bash
@@ -72,6 +74,7 @@ BASE_URL=http://localhost:8088 SOCKETS=500 SECONDS=60 node scripts/load-test.mjs
 | `LLM_PROVIDER` | `none` | `gemini`, `groq` or `none` |
 | `LLM_MODEL` | `gemini-3.5-flash-lite` / `openai/gpt-oss-20b` | Model |
 | `LLM_API_KEY`, `LLM_BASE_URL` | none | Key; optional API host |
+| `LLM_COMMENTARY_PER_MINUTE` | 8 | Model calls commentary may use each minute |
 | `CORS_ORIGINS` | `http://localhost:3000` | Browser origins allowed to call the API |
 | `NEXT_PUBLIC_API_URL` | `http://localhost:8080` | Frontend build time; empty means same origin |
 | `SIMULATOR_ENABLED`, `TICK_MS`, `SIM_SEED` | true, 2500, random | Simulator |

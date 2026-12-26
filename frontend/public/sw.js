@@ -16,7 +16,7 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET" || request.headers.has("Authorization")) return;
   const url = new URL(request.url);
-  const scorecard = /^\/api\/matches(\/[\w-]+(\/balls)?)?$/.test(url.pathname);
+  const scorecard = /^\/api\/matches(\/[\w-]+(\/(balls|scorecard))?)?$/.test(url.pathname);
   const shell = url.origin === self.location.origin && !url.pathname.startsWith("/api/");
   if (!scorecard && !shell) return;
   // Balls are cached under one key whatever `since` was: the latest page is what matters offline.

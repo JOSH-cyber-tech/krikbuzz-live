@@ -83,19 +83,19 @@ public class IntentParser {
 
     static Parsed keywords(String q, String player) {
         Intent i;
-        if (has(q, "last wicket|who (got|was) out|who got dismissed|fall of wicket")) i = Intent.LAST_WICKET;
+        if (has(q, "last wicket|who (got|was) out|who got dismissed|fall of wicket|got out last|last (man|batter) out|last dismissal")) i = Intent.LAST_WICKET;
         else if (has(q, "required (run )?rate|rrr|asking rate")) i = Intent.REQUIRED_RATE;
         else if (has(q, "run ?rate|crr|scoring rate")) i = Intent.RUN_RATE;
-        else if (has(q, "target|chasing|need(ed)? to win|runs (are )?needed")) i = Intent.TARGET;
+        else if (has(q, "target|chasing|need(ed)? to win|runs (are )?(still )?needed|(do|does) \\w+( \\w+)? need")) i = Intent.TARGET;
         else if (has(q, "(last|previous) over")) i = Intent.LAST_OVER;
         else if (has(q, "partnership|current stand")) i = Intent.PARTNERSHIP;
         else if (has(q, "extras|wides|no ?balls|leg ?byes|byes")) i = Intent.EXTRAS;
         else if (has(q, "boundar(y|ies)|fours|sixes")) i = Intent.BOUNDARIES;
-        else if (has(q, "top ?scorer|highest (run )?scorer|most runs|leading (run )?scorer|highest score")) i = Intent.TOP_SCORER;
-        else if (has(q, "best bowler|most wickets|leading (wicket ?taker|bowler)|top wicket ?taker")) i = Intent.BEST_BOWLER;
+        else if (has(q, "top ?scorer|highest (run )?scorer|most runs|leading (run )?scorer|highest score|scored (the )?most|highest run ?(getter|scorer)")) i = Intent.TOP_SCORER;
+        else if (has(q, "best bowler|most wickets|leading (wicket[ -]?taker|bowler)|(top|highest) wicket[ -]?taker")) i = Intent.BEST_BOWLER;
         else if (player != null && has(q, "wickets?|bowl(ed|ing)?|figures")) i = Intent.PLAYER_WICKETS;
-        else if (player != null && has(q, "runs?|score[ds]?|batting|how many|doing")) i = Intent.PLAYER_RUNS;
-        else if (has(q, "(current|the|what's|whats) score|score (now|so far)|^score|total|how many wickets (have|has) (fallen|they)")) {
+        else if (player != null && has(q, "runs?|score[ds]?|batting|made|how many|how much|doing")) i = Intent.PLAYER_RUNS;
+        else if (has(q, "(current|the|what's|whats) score|score (now|so far)|^score|total|how many wickets (have|has) (fallen|they)|how many runs (do|have) (they|we)|the score please|tell me the score")) {
             i = Intent.CURRENT_SCORE;
         } else i = Intent.UNSUPPORTED;
         return new Parsed(i, player);

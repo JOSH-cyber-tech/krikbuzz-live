@@ -8,7 +8,7 @@ import java.util.List;
 public record AppProps(String jwtSecret, int jwtTtlHours, String adminEmail, String adminPassword,
                        List<String> corsOrigins, boolean simulatorEnabled, long tickMs, Long simSeed,
                        int wsQueueSize, Llm llm, Vapid vapid) {
-    public record Llm(String provider, String model, String apiKey, String baseUrl) {}
+    public record Llm(String provider, String model, String apiKey, String baseUrl, int commentaryPerMinute) {}
 
     public record Vapid(String publicKey, String privateKey, String subject) {}
 }

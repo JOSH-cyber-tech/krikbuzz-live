@@ -48,6 +48,9 @@ const snap = await call("GET", "/api/matches/demo");
 check("GET /api/matches/demo snapshot", snap.status === 200 && snap.body?.lastSeq >= 0 && !!snap.body?.score);
 check("unknown match is 404 with {error}", await call("GET", "/api/matches/nope/balls").then((r) => r.status === 404 && !!r.body?.error));
 
+const card = await call("GET", "/api/matches/demo/scorecard");
+check("GET scorecard (extra)", card.status === 200 && Array.isArray(card.body?.innings));
+
 const since = Math.max(0, snap.body.lastSeq - 10);
 const balls = await call("GET", `/api/matches/demo/balls?since=${since}`);
 const seqs = balls.body?.balls?.map((b) => b.seq) ?? [];
