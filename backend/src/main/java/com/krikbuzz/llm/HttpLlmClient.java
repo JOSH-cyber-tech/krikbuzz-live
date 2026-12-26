@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 /** Shared plumbing: a hard deadline, and a pause after the provider says the quota is used up. */
 abstract class HttpLlmClient implements LlmClient {
@@ -32,6 +33,20 @@ abstract class HttpLlmClient implements LlmClient {
 
     protected abstract String text(JsonNode response);
 
+    private HttpResponse<String> send(String system, String data, Map<String, Object> schema, long deadline)
+            throws Exception {
+        long left = deadline - System.nanoTime();
+        if (left <= 0) throw new TimeoutException();
+        var future = http.sendAsync(request(system, data, schema).timeout(Duration.ofNanos(left)).build(),
+                HttpResponse.BodyHandlers.ofString());
+        try {
+            // The request timeout does not cover a slow body, so wait with a deadline of our own.
+            return future.get(left, TimeUnit.NANOSECONDS);
+        } finally {
+            future.cancel(true);
+        }
+    }
+
     protected HttpRequest.Builder post(String url, Object body) {
         return HttpRequest.newBuilder(URI.create(url)).header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)));
@@ -46,15 +61,10 @@ abstract class HttpLlmClient implements LlmClient {
     public Optional<String> complete(String system, String data, Map<String, Object> schema, Duration timeout) {
         if (System.currentTimeMillis() < pausedUntil) return Optional.empty();
         try {
-            var future = http.sendAsync(request(system, data, schema).timeout(timeout).build(),
-                    HttpResponse.BodyHandlers.ofString());
-            HttpResponse<String> res;
-            try {
-                // The request timeout does not cover a slow body, so wait with a deadline of our own.
-                res = future.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
-            } finally {
-                future.cancel(true);
-            }
+            long deadline = System.nanoTime() + timeout.toNanos();
+            var res = send(system, data, schema, deadline);
+            // A busy provider often answers the next attempt. One retry, inside the same deadline.
+            if (res.statusCode() >= 500) res = send(system, data, schema, deadline);
             if (res.statusCode() == 429) {
                 pausedUntil = System.currentTimeMillis() + QUOTA_PAUSE.toMillis();
                 log.warn("LLM quota reached; using fallbacks for {} seconds", QUOTA_PAUSE.toSeconds());
