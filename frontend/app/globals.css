@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+@theme {
+  --color-cream: #fbf1d8;
+  --color-paper: #fffaf0;
+  --color-ink: #2b1d14;
+  --color-ink-soft: #5c4a3d;
+  --color-danger: #a3231a;
+  --color-four: #1f5f99;
+  --color-six: #6b2f8a;
+  --color-extra: #ffdf8a;
+  --color-grass: #2f6b3a;
+}
+
+body {
+  background: var(--color-cream);
+  color: var(--color-ink);
+  font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-four);
+  outline-offset: 2px;
+}
+
+@layer components {
+  .card {
+    @apply rounded-xl border-2 border-ink bg-paper p-4;
+    box-shadow: 3px 3px 0 var(--color-ink);
+  }
+  .btn {
+    @apply inline-block cursor-pointer rounded-lg border-2 border-ink bg-extra px-4 py-2 font-black;
+    box-shadow: 2px 2px 0 var(--color-ink);
+  }
+  .btn:disabled {
+    @apply cursor-not-allowed bg-paper text-ink-soft;
+    box-shadow: none;
+  }
+  .field {
+    @apply w-full rounded-lg border-2 border-ink bg-white px-3 py-2 text-base;
+  }
+  .ball-dot {
+    @apply flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-ink text-xs font-black;
+  }
+  .feed-card {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 92px;
+  }
+}
