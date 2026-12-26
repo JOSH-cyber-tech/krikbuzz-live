@@ -29,7 +29,7 @@ public class Moderator {
     }
 
     boolean flags(String text) {
-        return llm.complete(SYSTEM, json.writeValueAsString(Map.of("message", text)), SCHEMA, Duration.ofMillis(1500))
+        return llm.complete(SYSTEM, json.writeValueAsString(Map.of("message", text)), SCHEMA, Duration.ofSeconds(3))
                 .map(reply -> {
                     try {
                         return json.readTree(reply).path("abusive").asBoolean(false);

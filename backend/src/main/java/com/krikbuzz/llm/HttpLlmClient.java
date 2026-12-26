@@ -69,7 +69,7 @@ abstract class HttpLlmClient implements LlmClient {
             Thread.currentThread().interrupt();
             return Optional.empty();
         } catch (Exception e) {
-            log.debug("LLM call failed: {}", e.toString());
+            log.warn("LLM call failed: {}", e.getClass().getSimpleName());
             return Optional.empty();
         }
     }
