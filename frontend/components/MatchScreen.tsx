@@ -75,7 +75,7 @@ export function MatchScreen({ matchId }: { matchId: string }) {
               {tab === "predict" && (
                 <Predict matchId={matchId} open={match.scoreboard.openOver} result={match.overResult} />
               )}
-              {tab === "chat" && <Chat matchId={matchId} messages={match.chat} addChat={match.addChat} />}
+              {tab === "chat" && <Chat matchId={matchId} messages={match.chat} addChat={match.addChat} live={match.connection === "live"} />}
               {tab === "ask" && (
                 <Ask matchId={matchId} history={answers} onAnswer={(e) => setAnswers((a) => [...a, e].slice(-30))} />
               )}

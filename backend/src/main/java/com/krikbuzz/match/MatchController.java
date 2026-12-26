@@ -28,8 +28,6 @@ public class MatchController {
     @GetMapping
     Map<String, Object> list() {
         List<Map<String, Object>> out = matches.matches().stream()
-                // Test fixtures are never listed.
-                .filter(m -> !m.id().startsWith("t-"))
                 .map(m -> {
                     var s = matches.scoreboard(m.id());
                     return Map.<String, Object>of("id", m.id(), "teamA", m.teamA(), "teamB", m.teamB(),

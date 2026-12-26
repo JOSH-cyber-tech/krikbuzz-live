@@ -38,7 +38,7 @@ public class BallRepo {
                     count(*) filter (where b.extra_type is null or b.extra_type not in ('wide','noball')) over w as s_legal
                   from balls b
                   left join commentary c on c.match_id = b.match_id and c.seq = b.seq
-                  where b.match_id = :match and b.game_no >= coalesce(
+                  where b.match_id = :match and b.seq <= :since + :limit and b.game_no >= coalesce(
                     (select game_no from balls where match_id = :match and seq > :since order by seq limit 1), 2147483647)
                   window w as (partition by b.game_no, b.innings order by b.seq)
                 ) t where seq > :since order by seq limit :limit""")

@@ -12,17 +12,19 @@ export function Chat({
   matchId,
   messages,
   addChat,
+  live,
 }: {
   matchId: string;
   messages: ChatMessage[];
   addChat: (m: ChatMessage[]) => void;
+  live: boolean;
 }) {
   const session = useSession();
   const history = useResource(async () => {
     const data = await api<{ messages: ChatMessage[] }>(`/api/matches/${matchId}/chat`);
     addChat(data.messages);
     return true;
-  }, matchId);
+  }, `${matchId}:${live}`);
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
