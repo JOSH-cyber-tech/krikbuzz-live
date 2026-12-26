@@ -4,12 +4,18 @@ import Link from "next/link";
 import { useState } from "react";
 import { useMatchSocket } from "@/hooks/useMatchSocket";
 import { setSession, useSession } from "@/lib/auth";
+import { Leaderboard } from "./Leaderboard";
 import { LiveFeed } from "./LiveFeed";
+import { Predict } from "./Predict";
 import { Scoreboard } from "./Scoreboard";
 import { ErrorState, Loading } from "./State";
 import { Tabs } from "./Tabs";
 
-const TABS = [{ id: "live", label: "Live" }] as const;
+const TABS = [
+  { id: "live", label: "Live" },
+  { id: "predict", label: "Predict" },
+  { id: "board", label: "Leaderboard" },
+] as const;
 type TabId = (typeof TABS)[number]["id"];
 
 export function MatchScreen({ matchId }: { matchId: string }) {
@@ -45,7 +51,16 @@ export function MatchScreen({ matchId }: { matchId: string }) {
               <Tabs tabs={TABS} active={tab} onChange={setTab} />
             </div>
             <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="pt-3">
-              <LiveFeed balls={match.balls} summary={match.summary} />
+              {tab === "live" && <LiveFeed balls={match.balls} summary={match.summary} />}
+              {tab === "predict" && (
+                <Predict matchId={matchId} open={match.scoreboard.openOver} result={match.overResult} />
+              )}
+              {tab === "board" && (
+                <Leaderboard
+                  matchId={matchId}
+                  refreshKey={match.overResult ? `${match.overResult.gameNo}-${match.overResult.innings}-${match.overResult.over}` : ""}
+                />
+              )}
             </div>
           </>
         ) : match.connection === "error" ? (
