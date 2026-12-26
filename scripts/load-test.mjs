@@ -9,6 +9,7 @@ const seconds = Number(process.env.SECONDS ?? 60);
 const latencies = [];
 const clients = [];
 let failures = 0, closedEarly = 0, finished = false;
+const started = Date.now(), windows = [];
 
 for (let i = 0; i < total; i++) {
   const base = bases[i % bases.length].replace(/^http/, "ws");
@@ -25,6 +26,7 @@ for (let i = 0; i < total; i++) {
     if (message.type !== "ball") return;
     client.seqs.push(message.seq);
     latencies.push(now - message.ts);
+    (windows[Math.floor((now - started) / 5000)] ??= []).push(now - message.ts);
   };
   if (i % 50 === 49) await new Promise((r) => setTimeout(r, 100));
 }
@@ -40,6 +42,7 @@ for (const c of clients) {
 }
 latencies.sort((a, b) => a - b);
 const at = (p) => latencies[Math.min(latencies.length - 1, Math.floor((p / 100) * latencies.length))];
+windows.forEach((w, i) => { if (w && process.env.VERBOSE) { w.sort((a, b) => a - b); console.log(`  ${i * 5}s  n=${w.length} p50=${w[w.length >> 1]} max=${w.at(-1)}`); } });
 const opened = clients.filter((c) => c.open).length;
 console.log(`sockets opened      ${opened}/${total} across ${bases.length} server(s)`);
 console.log(`errors / early close ${failures} / ${closedEarly}`);
