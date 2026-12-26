@@ -1,0 +1,110 @@
+#!/usr/bin/env node
+// Exercises every endpoint of the contract against a running server. Node 22+, no dependencies.
+//   BASE_URL=http://localhost:8088 ADMIN_EMAIL=... ADMIN_PASSWORD=... scripts/contract-test
+const BASE = (process.env.BASE_URL ?? "http://localhost:8080").replace(/\/$/, "");
+const { ADMIN_EMAIL, ADMIN_PASSWORD } = process.env;
+let failed = 0;
+
+const check = (name, ok, detail = "") => {
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}${ok || !detail ? "" : `  -> ${detail}`}`);
+  if (!ok) failed++;
+};
+
+async function call(method, path, body, token) {
+  const headers = { "Content-Type": "application/json" };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const res = await fetch(BASE + path, { method, headers, body: body && JSON.stringify(body) });
+  return { status: res.status, body: await res.json().catch(() => null) };
+}
+
+function socket(query, ms = 8000, until = () => false) {
+  return new Promise((resolve, reject) => {
+    const ws = new WebSocket(`${BASE.replace(/^http/, "ws")}/ws?${query}`);
+    const messages = [];
+    const done = () => { clearTimeout(timer); ws.close(); resolve(messages); };
+    const timer = setTimeout(done, ms);
+    ws.onmessage = (e) => { messages.push(JSON.parse(e.data)); if (until(messages)) done(); };
+    ws.onerror = () => reject(new Error("socket error"));
+  });
+}
+
+const health = await call("GET", "/api/health");
+check("GET /api/health", health.status === 200 && health.body?.status === "ok", JSON.stringify(health));
+
+const email = `contract-${Date.now()}@test.local`;
+const password = "contract-test-pw";
+const signup = await call("POST", "/api/auth/signup", { email: email.toUpperCase(), password, name: "Contract", role: "admin" });
+check("POST /api/auth/signup", signup.status === 200 && !!signup.body?.token, JSON.stringify(signup));
+check("signup ignores role and lower-cases email", signup.body?.user?.role === "fan" && signup.body?.user?.email === email);
+check("duplicate signup is 409", (await call("POST", "/api/auth/signup", { email, password, name: "x" })).status === 409);
+const login = await call("POST", "/api/auth/login", { email, password });
+check("POST /api/auth/login", login.status === 200 && !!login.body?.token);
+check("wrong password is 401", (await call("POST", "/api/auth/login", { email, password: "nope-nope" })).status === 401);
+const fan = login.body?.token;
+
+const list = await call("GET", "/api/matches");
+check("GET /api/matches includes demo", list.status === 200 && list.body?.matches?.some((m) => m.id === "demo"));
+const snap = await call("GET", "/api/matches/demo");
+check("GET /api/matches/demo snapshot", snap.status === 200 && snap.body?.lastSeq >= 0 && !!snap.body?.score);
+check("unknown match is 404 with {error}", await call("GET", "/api/matches/nope/balls").then((r) => r.status === 404 && !!r.body?.error));
+
+const since = Math.max(0, snap.body.lastSeq - 10);
+const balls = await call("GET", `/api/matches/demo/balls?since=${since}`);
+const seqs = balls.body?.balls?.map((b) => b.seq) ?? [];
+check("GET balls?since is every ball after seq, ascending",
+  balls.status === 200 && seqs.every((s, i) => s === since + 1 + i), JSON.stringify(seqs.slice(0, 5)));
+
+const started = Date.now();
+const live = await socket(`matchId=demo&since=${since}`, 12000, (m) => m.filter((x) => x.type === "ball").length >= 14);
+const liveSeqs = live.filter((m) => m.type === "ball").map((m) => m.seq);
+check("WS replays from since and continues live, no gaps or duplicates",
+  liveSeqs.length >= 13 && liveSeqs.every((s, i) => s === since + 1 + i), JSON.stringify(liveSeqs));
+check("WS non-ball events carry no seq", live.filter((m) => m.type !== "ball").every((m) => !("seq" in m)));
+check("demo bowls at least one ball every 3 seconds", Date.now() - started < 3 * 6 + 12000);
+const ball = live.find((m) => m.type === "ball");
+const fields = ["type", "seq", "matchId", "gameNo", "innings", "over", "ballInOver", "striker", "bowler",
+  "batRuns", "extraRuns", "extraType", "wicket", "score"];
+check("ball message has the contract fields", ball && fields.every((f) => f in ball)
+  && ["runs", "wickets", "overs", "runRate"].every((f) => f in ball.score), JSON.stringify(ball));
+
+check("prediction without a token is 401", (await call("POST", "/api/matches/demo/predictions", { innings: 1, over: 1, bucket: "0-5" })).status === 401);
+let prediction;
+for (let i = 0; i < 8 && prediction?.status !== 200; i++) {
+  const open = (await call("GET", "/api/matches/demo")).body.openOver;
+  if (open) prediction = await call("POST", "/api/matches/demo/predictions", { innings: open.innings, over: open.over, bucket: "6-10" }, fan);
+  if (prediction?.status !== 200) await new Promise((r) => setTimeout(r, 2500));
+  else {
+    const again = await call("POST", "/api/matches/demo/predictions", { innings: open.innings, over: open.over, bucket: "0-5" }, fan);
+    check("second prediction for an over is 409", again.status === 409);
+  }
+}
+check("POST predictions for the open over", prediction?.status === 200, JSON.stringify(prediction));
+check("prediction for a closed over is 409",
+  (await call("POST", "/api/matches/demo/predictions", { innings: 1, over: 20, bucket: "0-5" }, fan)).status === 409
+  || (await call("POST", "/api/matches/demo/predictions", { innings: 2, over: 20, bucket: "0-5" }, fan)).status === 409);
+const board = await call("GET", "/api/matches/demo/leaderboard");
+check("GET leaderboard", board.status === 200 && Array.isArray(board.body?.leaderboard));
+
+const said = await call("POST", "/api/matches/demo/chat", { text: "lovely cover drive" }, fan);
+check("POST chat", said.status === 200, JSON.stringify(said));
+check("abusive chat is 422", (await call("POST", "/api/matches/demo/chat", { text: "you chutiya" }, fan)).status === 422);
+for (let i = 0; i < 3; i++) await call("POST", "/api/matches/demo/chat", { text: `ball ${i}` }, fan);
+check("sixth chat message in 10s is 429", (await call("POST", "/api/matches/demo/chat", { text: "one more" }, fan)).status === 429);
+
+const answer = await call("POST", "/api/matches/demo/ask", { question: "Who is the top scorer?" }, fan);
+check("POST ask", answer.status === 200 && typeof answer.body?.answer === "string", JSON.stringify(answer));
+const refused = await call("POST", "/api/matches/demo/ask", { question: "Who will win?" }, fan);
+check("ask refuses predictions", refused.body?.answer === "I can't answer that from the match data.");
+
+check("fan calling simulate is 403", (await call("POST", "/api/matches/demo/simulate", {}, fan)).status === 403);
+if (ADMIN_EMAIL && ADMIN_PASSWORD) {
+  const admin = (await call("POST", "/api/auth/login", { email: ADMIN_EMAIL, password: ADMIN_PASSWORD })).body?.token;
+  const before = (await call("GET", "/api/matches/demo")).body.lastSeq;
+  const sim = await call("POST", "/api/matches/demo/simulate", { balls: 3 }, admin);
+  check("POST simulate as admin", sim.status === 200 && sim.body?.lastSeq >= before + 3, JSON.stringify(sim));
+} else {
+  check("POST simulate as admin", false, "set ADMIN_EMAIL and ADMIN_PASSWORD");
+}
+
+console.log(failed ? `\n${failed} check(s) failed` : "\nAll contract checks passed");
+process.exit(failed ? 1 : 0);

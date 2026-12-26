@@ -29,14 +29,15 @@ public class ClientSession {
     private final WebSocketSession socket;
     private final Replay replay;
     private final BlockingQueue<Frame> queue;
-    private final Supplier<TextMessage> greeting;
+    private final Supplier<List<TextMessage>> greeting;
     private long lastSent;
     private volatile boolean dead;
     private volatile Thread writer;
     volatile long lastHeard = System.currentTimeMillis();
 
     /** @param since null to receive live events only */
-    public ClientSession(WebSocketSession socket, Long since, int queueSize, Replay replay, Supplier<TextMessage> greeting) {
+    public ClientSession(WebSocketSession socket, Long since, int queueSize, Replay replay,
+                         Supplier<List<TextMessage>> greeting) {
         this.socket = socket;
         this.lastSent = since == null ? UNKNOWN : since;
         this.queue = new ArrayBlockingQueue<>(queueSize);
@@ -60,8 +61,7 @@ public class ClientSession {
     private void run() {
         try {
             if (lastSent != UNKNOWN) replay();
-            TextMessage hello = greeting.get();
-            if (hello != null) socket.sendMessage(hello);
+            for (TextMessage hello : greeting.get()) socket.sendMessage(hello);
             while (!dead) {
                 Frame f = queue.take();
                 if (f.seq() == 0) {

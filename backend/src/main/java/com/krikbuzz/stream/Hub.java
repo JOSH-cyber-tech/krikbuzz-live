@@ -3,6 +3,7 @@ package com.krikbuzz.stream;
 import com.krikbuzz.common.AppProps;
 import com.krikbuzz.match.BallRepo;
 import com.krikbuzz.match.MatchService;
+import com.krikbuzz.summary.SummaryService;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -12,6 +13,8 @@ import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -48,12 +51,21 @@ public class Hub {
                 after -> balls.after(matchId, after, PAGE).stream()
                         .map(b -> new ClientSession.Frame(b.seq(), new TextMessage(json.writeValueAsString(b))))
                         .toList(),
-                () -> new TextMessage(json.writeValueAsString(matches.scoreboard(matchId))));
+                () -> greeting(matchId));
         sessions.put(socket.getId(), client);
         roomOf.put(socket.getId(), matchId);
         rooms.computeIfAbsent(matchId, k -> ConcurrentHashMap.newKeySet()).add(client);
         announce(matchId);
         client.start();
+    }
+
+    /** The current scoreboard, and the latest innings summary for anyone who was away when it went out. */
+    private List<TextMessage> greeting(String matchId) {
+        var hello = new ArrayList<TextMessage>();
+        hello.add(new TextMessage(json.writeValueAsString(matches.scoreboard(matchId))));
+        String summary = redis.opsForValue().get(SummaryService.key(matchId));
+        if (summary != null) hello.add(new TextMessage(summary));
+        return hello;
     }
 
     void disconnect(WebSocketSession socket) {

@@ -43,7 +43,7 @@ class ClientSessionTest {
         var stored = LongStream.rangeClosed(1, 6).boxed().toList();
         var client = new ClientSession(socket(sent, null), 0L, 16,
                 after -> stored.stream().filter(n -> n > after && n <= 4).map(ClientSessionTest::frame).toList(),
-                () -> null);
+                List::of);
         client.offer(frame(3));
         client.offer(frame(4));
         client.offer(frame(6)); // 5 was never published, 3 and 4 are already in the replay
@@ -56,9 +56,9 @@ class ClientSessionTest {
     @Test
     void aClientThatFallsBehindIsDroppedWithoutBlockingTheSender() throws Exception {
         var stuck = new CountDownLatch(1);
-        var slow = new ClientSession(socket(new ArrayList<>(), stuck), null, 4, after -> List.of(), () -> null);
+        var slow = new ClientSession(socket(new ArrayList<>(), stuck), null, 4, after -> List.of(), List::of);
         var fastSent = new CopyOnWriteArrayList<String>();
-        var fast = new ClientSession(socket(fastSent, null), null, 1024, after -> List.of(), () -> null);
+        var fast = new ClientSession(socket(fastSent, null), null, 1024, after -> List.of(), List::of);
         slow.start();
         fast.start();
         long start = System.nanoTime();

@@ -1,0 +1,14 @@
+:80 {
+	@backend path /api/* /ws
+	handle @backend {
+		reverse_proxy backend1:8080 backend2:8080 {
+			lb_policy round_robin
+			lb_try_duration 3s
+			health_uri /api/health
+			health_interval 2s
+		}
+	}
+	handle {
+		reverse_proxy frontend:3000
+	}
+}
