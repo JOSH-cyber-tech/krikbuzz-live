@@ -36,7 +36,7 @@ export function Ask({
         token: session!.token,
         body: { question: q },
       });
-      onAnswer({ id: Date.now(), question: q, answer });
+      onAnswer({ id: (history.at(-1)?.id ?? 0) + 1, question: q, answer });
       setQuestion("");
     } catch (e) {
       setFailed({ question: q, message: (e as Error).message });

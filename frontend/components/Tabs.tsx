@@ -39,7 +39,7 @@ export function Tabs<T extends string>({
           role="tab"
           type="button"
           aria-selected={active === t.id}
-          aria-controls={`panel-${t.id}`}
+          aria-controls={active === t.id ? `panel-${t.id}` : undefined}
           tabIndex={active === t.id ? 0 : -1}
           onClick={() => onChange(t.id)}
           onKeyDown={(e) => onKeyDown(e, i)}

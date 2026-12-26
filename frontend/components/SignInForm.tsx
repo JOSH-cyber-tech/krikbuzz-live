@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/api";
 import { setSession, type Session } from "@/lib/auth";
+import { Mascot } from "./Mascot";
+import { Opening } from "./Opening";
 
 export function SignInForm() {
   const router = useRouter();
@@ -28,7 +30,12 @@ export function SignInForm() {
 
   return (
     <main className="mx-auto w-full max-w-sm space-y-4 px-3 py-6">
-      <h1 className="text-2xl font-black">{mode === "login" ? "Sign in" : "Create your account"}</h1>
+      <Opening />
+      <div className="flex items-center gap-2">
+        <Mascot who="batsman" />
+        <h1 className="flex-1 text-2xl font-black">{mode === "login" ? "Sign in" : "Create your account"}</h1>
+        <Mascot who="bee" size={36} />
+      </div>
       <form onSubmit={submit} className="card space-y-3">
         {mode === "signup" && (
           <label className="block font-bold">

@@ -1,3 +1,5 @@
+import { Mascot } from "./Mascot";
+
 export function Loading({ label }: { label: string }) {
   return (
     <p role="status" className="card animate-pulse text-center">
@@ -7,7 +9,12 @@ export function Loading({ label }: { label: string }) {
 }
 
 export function Empty({ children }: { children: React.ReactNode }) {
-  return <p className="card text-center text-ink-soft">{children}</p>;
+  return (
+    <div className="card flex flex-col items-center gap-2 text-center text-ink-soft">
+      <Mascot who="bee" size={40} />
+      <p>{children}</p>
+    </div>
+  );
 }
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {

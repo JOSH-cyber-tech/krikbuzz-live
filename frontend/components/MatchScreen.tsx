@@ -8,6 +8,7 @@ import { Ask, type Exchange } from "./Ask";
 import { Chat } from "./Chat";
 import { Leaderboard } from "./Leaderboard";
 import { LiveFeed } from "./LiveFeed";
+import { Mascot } from "./Mascot";
 import { Predict } from "./Predict";
 import { Scoreboard } from "./Scoreboard";
 import { ErrorState, Loading } from "./State";
@@ -29,12 +30,19 @@ export function MatchScreen({ matchId }: { matchId: string }) {
   const [answers, setAnswers] = useState<Exchange[]>([]);
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-2 pb-8">
+    <div className="mx-auto w-full max-w-2xl px-2 pb-8 lg:max-w-5xl">
+      <a href="#views" className="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:bg-paper focus:p-2">
+        Skip to match views
+      </a>
       <header className="flex items-center justify-between py-2">
-        <p className="text-xl font-black tracking-tight">Krikbuzz Live</p>
+        <p className="flex items-center gap-2 whitespace-nowrap text-xl font-black tracking-tight">
+          <Mascot who="batsman" size={36} />
+          Krikbuzz Live
+          <Mascot who="bee" size={28} />
+        </p>
         {session ? (
           <button type="button" className="btn !py-1 text-xs" onClick={() => setSession(null)}>
-            Sign out {session.user.name}
+            Sign out<span className="sr-only"> {session.user.name}</span>
           </button>
         ) : (
           <Link className="btn !py-1 text-xs" href="/sign-in">
@@ -49,13 +57,18 @@ export function MatchScreen({ matchId }: { matchId: string }) {
             Reconnecting…
           </p>
         )}
+        {/* One column on phones; scoreboard beside the views on wide screens. */}
         {match.scoreboard ? (
-          <>
-            <div className="sticky top-0 z-10 space-y-2 bg-cream pt-1">
-              <Scoreboard board={match.scoreboard} />
-              <Tabs tabs={TABS} active={tab} onChange={setTab} />
+          <div className="lg:grid lg:grid-cols-[24rem_1fr] lg:items-start lg:gap-4">
+            <div className="sticky top-0 z-10 space-y-2 bg-cream pt-1 lg:contents">
+              <div className="lg:sticky lg:top-2 lg:row-span-2">
+                <Scoreboard board={match.scoreboard} />
+              </div>
+              <div id="views">
+                <Tabs tabs={TABS} active={tab} onChange={setTab} />
+              </div>
             </div>
-            <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="pt-3">
+            <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} tabIndex={0} className="pt-3 lg:col-start-2">
               {tab === "live" && <LiveFeed balls={match.balls} summary={match.summary} />}
               {tab === "predict" && (
                 <Predict matchId={matchId} open={match.scoreboard.openOver} result={match.overResult} />
@@ -71,7 +84,7 @@ export function MatchScreen({ matchId }: { matchId: string }) {
                 />
               )}
             </div>
-          </>
+          </div>
         ) : match.connection === "error" ? (
           <ErrorState message={match.error ?? "Could not load the match"} onRetry={match.retry} />
         ) : (
