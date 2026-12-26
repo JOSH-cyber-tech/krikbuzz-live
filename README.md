@@ -141,7 +141,7 @@ Measured on the live API on 2026-12-26 with 50 clients, 60 s a run, from one mac
 Also run on the live deployment the same day:
 
 - `scripts/contract-test`: 26 checks passed, covering signup, login, replay, predictions, chat abuse and rate limit, Ask and the fan 403. The admin simulate check was not run (no admin password given to the script).
-- The offline scoreboard loaded with no network in headless Chrome. The full scorecard is not cached by a first visit.
+- After a single visit, the scoreboard and full scorecard loaded with no network in headless Chrome.
 - Not tested live: admin sign-in, the signed-in screens, push alerts, voice input, a real LLM.
 
 ## Mascot artwork

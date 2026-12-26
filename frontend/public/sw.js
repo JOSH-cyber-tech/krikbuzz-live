@@ -12,26 +12,56 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+// Where a response is kept, or null if it is not kept. Balls share one key whatever `since` was:
+// the latest page is what matters offline.
+function cacheKey(href) {
+  const url = new URL(href);
+  if (/^\/api\/matches(\/[\w-]+(\/(balls|scorecard))?)?$/.test(url.pathname)) return url.origin + url.pathname;
+  return url.origin === self.location.origin && !url.pathname.startsWith("/api/") ? href : null;
+}
+
+async function keep(key, response) {
+  if (response.ok) await (await caches.open(CACHE)).put(key, response.clone());
+}
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET" || request.headers.has("Authorization")) return;
-  const url = new URL(request.url);
-  const scorecard = /^\/api\/matches(\/[\w-]+(\/(balls|scorecard))?)?$/.test(url.pathname);
-  const shell = url.origin === self.location.origin && !url.pathname.startsWith("/api/");
-  if (!scorecard && !shell) return;
-  // Balls are cached under one key whatever `since` was: the latest page is what matters offline.
-  const key = scorecard ? url.origin + url.pathname : request.url;
+  const key = cacheKey(request.url);
+  if (!key) return;
   event.respondWith(
     fetch(request)
       .then((response) => {
-        if (response.ok) {
-          const copy = response.clone();
-          event.waitUntil(caches.open(CACHE).then((cache) => cache.put(key, copy)));
-        }
+        event.waitUntil(keep(key, response.clone()));
         return response;
       })
       .catch(async () => (await caches.match(key)) ?? Response.error()),
   );
+});
+
+// A first visit loads the page before this worker controls it, and the full scorecard is only
+// requested when opened. The page asks for both to be saved once the worker is ready.
+async function warm(loaded) {
+  const save = async (href) => {
+    const key = cacheKey(href);
+    if (!key) return null;
+    const response = await fetch(href);
+    await keep(key, response);
+    return response;
+  };
+  const match = `${api}/api/matches/demo`;
+  const board = async () => {
+    const snapshot = await save(match);
+    if (!snapshot.ok) return;
+    const { lastSeq } = await snapshot.json();
+    await save(`${match}/balls?since=${Math.max(0, lastSeq - 100)}`);
+  };
+  const shell = loaded.filter((href) => new URL(href).origin === self.location.origin);
+  await Promise.allSettled([board(), save(`${match}/scorecard`), ...shell.map(save)]);
+}
+
+self.addEventListener("message", (event) => {
+  if (event.data?.type === "warm") event.waitUntil(warm(event.data.loaded));
 });
 
 self.addEventListener("push", (event) => {
