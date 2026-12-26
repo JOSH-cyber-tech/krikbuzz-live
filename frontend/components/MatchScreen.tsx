@@ -13,6 +13,7 @@ import { Predict } from "./Predict";
 import { Scoreboard } from "./Scoreboard";
 import { ErrorState, Loading } from "./State";
 import { Tabs } from "./Tabs";
+import { WicketAlerts } from "./WicketAlerts";
 
 const TABS = [
   { id: "live", label: "Live" },
@@ -40,6 +41,7 @@ export function MatchScreen({ matchId }: { matchId: string }) {
           Krikbuzz Live
           <Mascot who="bee" size={28} />
         </p>
+        <WicketAlerts matchId={matchId} />
         {session ? (
           <button type="button" className="btn !py-1 text-xs" onClick={() => setSession(null)}>
             Sign out<span className="sr-only"> {session.user.name}</span>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/auth";
 import { SignInPrompt } from "./SignInPrompt";
+import { VoiceButton } from "./VoiceButton";
 import { Empty, ErrorState, Loading } from "./State";
 
 export type Exchange = { id: number; question: string; answer: string };
@@ -66,6 +67,7 @@ export function Ask({
             maxLength={300}
             autoComplete="off"
           />
+          <VoiceButton onText={setQuestion} />
           <button type="submit" className="btn" disabled={!!pending || !question.trim()}>
             Ask
           </button>

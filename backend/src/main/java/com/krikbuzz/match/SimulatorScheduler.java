@@ -17,13 +17,13 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Exactly one instance runs the simulator: whoever holds the Redis lease. The lease is renewed on its own thread
- * and expires within three seconds if the holder dies, after which another instance takes over.
+ * and expires within two seconds if the holder dies; the next instance then bowls at once.
  */
 @Component
 public class SimulatorScheduler {
     private static final Logger log = LoggerFactory.getLogger(SimulatorScheduler.class);
     private static final String KEY = "krik:leader";
-    private static final Duration LEASE = Duration.ofSeconds(3);
+    private static final Duration LEASE = Duration.ofSeconds(2);
     private static final DefaultRedisScript<Long> RENEW = new DefaultRedisScript<>(
             "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('pexpire', KEYS[1], ARGV[2]) end return 0", Long.class);
     private static final DefaultRedisScript<Long> RELEASE = new DefaultRedisScript<>(
@@ -34,17 +34,20 @@ public class SimulatorScheduler {
     private final String instance = UUID.randomUUID().toString();
     private final ScheduledExecutorService threads;
     private volatile boolean leader;
+    private volatile long nextBallAt;
+    private final long tickMs;
 
     SimulatorScheduler(StringRedisTemplate redis, MatchService matches, AppProps props) {
         this.redis = redis;
         this.matches = matches;
+        this.tickMs = props.tickMs();
         if (!props.simulatorEnabled()) {
             threads = null;
             return;
         }
         threads = Executors.newScheduledThreadPool(2);
-        threads.scheduleWithFixedDelay(this::elect, 0, 750, TimeUnit.MILLISECONDS);
-        threads.scheduleAtFixedRate(this::tick, props.tickMs(), props.tickMs(), TimeUnit.MILLISECONDS);
+        threads.scheduleWithFixedDelay(this::elect, 0, 400, TimeUnit.MILLISECONDS);
+        threads.scheduleWithFixedDelay(this::tick, 100, 50, TimeUnit.MILLISECONDS);
     }
 
     private void elect() {
@@ -52,6 +55,7 @@ public class SimulatorScheduler {
             boolean mine = Long.valueOf(1).equals(redis.execute(RENEW, List.of(KEY), instance, String.valueOf(LEASE.toMillis())))
                     || Boolean.TRUE.equals(redis.opsForValue().setIfAbsent(KEY, instance, LEASE));
             if (mine != leader) log.info(mine ? "This instance now runs the simulator" : "Simulator lease lost");
+            if (mine && !leader) nextBallAt = 0;
             leader = mine;
         } catch (RuntimeException e) {
             leader = false;
@@ -60,7 +64,10 @@ public class SimulatorScheduler {
     }
 
     private void tick() {
-        if (!leader) return;
+        if (!leader || System.currentTimeMillis() < nextBallAt) return;
+        // Keep a steady beat; after a pause, start again from now instead of catching up in a burst.
+        long now = System.currentTimeMillis();
+        nextBallAt = now - nextBallAt < tickMs ? nextBallAt + tickMs : now + tickMs;
         try {
             for (var m : matches.matches()) {
                 if (m.id().equals("demo")) matches.bowl(m.id());

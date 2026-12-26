@@ -54,13 +54,16 @@ const seqs = balls.body?.balls?.map((b) => b.seq) ?? [];
 check("GET balls?since is every ball after seq, ascending",
   balls.status === 200 && seqs.every((s, i) => s === since + 1 + i), JSON.stringify(seqs.slice(0, 5)));
 
-const started = Date.now();
-const live = await socket(`matchId=demo&since=${since}`, 12000, (m) => m.filter((x) => x.type === "ball").length >= 14);
-const liveSeqs = live.filter((m) => m.type === "ball").map((m) => m.seq);
+// Everything already bowled after `since`, then at least three more as they happen.
+const want = seqs.length + 3;
+const live = await socket(`matchId=demo&since=${since}`, 15000, (m) => m.filter((x) => x.type === "ball").length >= want);
+const received = live.filter((m) => m.type === "ball");
+const liveSeqs = received.map((m) => m.seq);
 check("WS replays from since and continues live, no gaps or duplicates",
-  liveSeqs.length >= 13 && liveSeqs.every((s, i) => s === since + 1 + i), JSON.stringify(liveSeqs));
+  liveSeqs.length >= want && liveSeqs.every((s, i) => s === since + 1 + i), JSON.stringify(liveSeqs));
 check("WS non-ball events carry no seq", live.filter((m) => m.type !== "ball").every((m) => !("seq" in m)));
-check("demo bowls at least one ball every 3 seconds", Date.now() - started < 3 * 6 + 12000);
+const waits = received.slice(-3).map((m, i, a) => (i ? m.ts - a[i - 1].ts : 0));
+check("demo bowls at least one ball every 3 seconds", received.length >= 3 && Math.max(...waits) <= 3000, JSON.stringify(waits));
 const ball = live.find((m) => m.type === "ball");
 const fields = ["type", "seq", "matchId", "gameNo", "innings", "over", "ballInOver", "striker", "bowler",
   "batRuns", "extraRuns", "extraType", "wicket", "score"];

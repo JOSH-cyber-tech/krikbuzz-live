@@ -7,14 +7,14 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T>(path: string, options: { token?: string | null; body?: unknown } = {}): Promise<T> {
+export async function api<T>(path: string, options: { token?: string | null; body?: unknown; method?: "DELETE" } = {}): Promise<T> {
   const headers: Record<string, string> = {};
   if (options.token) headers.Authorization = `Bearer ${options.token}`;
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
   let response: Response;
   try {
     response = await fetch(API_URL + path, {
-      method: options.body === undefined ? "GET" : "POST",
+      method: options.method ?? (options.body === undefined ? "GET" : "POST"),
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
       signal: AbortSignal.timeout(10_000),
