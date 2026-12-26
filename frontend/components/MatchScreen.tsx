@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useMatchSocket } from "@/hooks/useMatchSocket";
 import { setSession, useSession } from "@/lib/auth";
+import { Chat } from "./Chat";
 import { Leaderboard } from "./Leaderboard";
 import { LiveFeed } from "./LiveFeed";
 import { Predict } from "./Predict";
@@ -15,6 +16,7 @@ const TABS = [
   { id: "live", label: "Live" },
   { id: "predict", label: "Predict" },
   { id: "board", label: "Leaderboard" },
+  { id: "chat", label: "Chat" },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
@@ -55,6 +57,7 @@ export function MatchScreen({ matchId }: { matchId: string }) {
               {tab === "predict" && (
                 <Predict matchId={matchId} open={match.scoreboard.openOver} result={match.overResult} />
               )}
+              {tab === "chat" && <Chat matchId={matchId} messages={match.chat} addChat={match.addChat} />}
               {tab === "board" && (
                 <Leaderboard
                   matchId={matchId}
