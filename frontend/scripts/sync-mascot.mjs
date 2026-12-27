@@ -1,5 +1,5 @@
 // Copies the real mascot art from ../assets/mascot (untouched) and records what exists.
-// Anything missing is shown in the app as a clearly marked placeholder.
+// Where art is missing, the app shows its ball icon for the batsman and leaves the bee out.
 import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, parse } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,4 +19,4 @@ if (existsSync(source)) {
   }
 }
 writeFileSync(join(root, "lib", "mascot-manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
-console.log("mascot art:", Object.keys(manifest).join(", ") || "none found, using placeholders");
+console.log("mascot art:", Object.keys(manifest).join(", ") || "none found, using the app icon");

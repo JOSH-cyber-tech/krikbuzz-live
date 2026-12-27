@@ -1,6 +1,7 @@
 # Mascot artwork needed
 
-No artwork has been supplied, so the app shows clearly marked placeholders. Add these two files here:
+No artwork has been supplied. Until it is, the app shows its ball icon in the batsman's place and leaves the
+bee out. Add these two files here:
 
 | File | What | Suggested format |
 |---|---|---|

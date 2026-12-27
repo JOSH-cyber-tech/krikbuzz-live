@@ -9,6 +9,11 @@ export function ballLabel(b: Ball): string {
   return b.batRuns === 0 ? "•" : String(b.batRuns);
 }
 
+/** Cricket notation counts completed overs, so the fourth ball of the fifth over is 4.4. `over` is 1-based. */
+export function ballNumber(b: Ball): string {
+  return `${b.over - 1}.${b.ballInOver}`;
+}
+
 export function ballName(b: Ball): string {
   const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
   if (b.wicket) return `Wicket, ${b.wicket.playerOut} ${b.wicket.type === "runout" ? "run out" : b.wicket.type}`;

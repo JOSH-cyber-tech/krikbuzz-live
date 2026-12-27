@@ -1,4 +1,4 @@
-import { ballClass, ballLabel, ballName } from "@/lib/format";
+import { ballClass, ballLabel, ballName, ballNumber } from "@/lib/format";
 import type { Ball, InningsSummary } from "@/lib/types";
 import { Empty } from "./State";
 
@@ -31,7 +31,7 @@ export function LiveFeed({ balls, summary }: { balls: Ball[]; summary: InningsSu
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-bold">
                     <span className="tabular-nums">
-                      {b.over}.{b.ballInOver}
+                      {ballNumber(b)}
                     </span>{" "}
                     {b.bowler} to {b.striker}: {ballName(b)}
                   </p>

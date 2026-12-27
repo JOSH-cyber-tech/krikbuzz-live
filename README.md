@@ -153,4 +153,4 @@ With Gemini (`gemini-3.5-flash-lite`) switched on, same day:
 
 ## Mascot artwork
 
-See [assets/mascot/README.md](assets/mascot/README.md). Until the files exist the app shows labelled placeholders.
+See [assets/mascot/README.md](assets/mascot/README.md). Until the files exist the app shows its ball icon and no bee.
